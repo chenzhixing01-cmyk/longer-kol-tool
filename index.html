@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Longer · KOL 开发信生成器</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; height: 100vh; overflow: hidden; }
+
+  .app { display: flex; height: 100vh; }
+
+  /* ===== LEFT: Form ===== */
+  .left { width: 440px; min-width: 440px; background: #fff; display: flex; flex-direction: column; overflow-y: auto; padding: 24px; padding-bottom: 0; border-right: 1px solid #eee; }
+  .left-content { flex: 1; overflow-y: auto; }
+  .left-footer { padding: 12px 0 16px 0; border-top: 1px solid #eee; background: #fff; }
+  .left h1 { font-size: 18px; margin-bottom: 18px; }
+  .section { margin-bottom: 18px; }
+  .section-title { font-size: 12px; font-weight: 700; color: #999; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 8px; }
+
+  label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-bottom: 3px; margin-top: 10px; }
+  label:first-of-type { margin-top: 0; }
+  input, select, textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px;
+    font-size: 13px; font-family: inherit; background: #fafafa;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #FE2C55; background: #fff; }
+  textarea { resize: vertical; min-height: 50px; font-size: 13px; }
+
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+
+  .tip { font-size: 11px; color: #FE2C55; margin-top: 4px; line-height: 1.4; }
+  .hint { font-weight: 400; color: #aaa; font-size: 10px; }
+
+  /* ===== RIGHT: Preview ===== */
+  .right { flex: 1; display: flex; flex-direction: column; background: #f0f2f5; }
+  .right-header { padding: 16px 24px; background: #fff; border-bottom: 1px solid #eee; font-size: 13px; font-weight: 600; color: #666; display: flex; align-items: center; justify-content: space-between; }
+  .right-body { flex: 1; padding: 24px; overflow-y: auto; }
+  .preview-box {
+    background: #fff; border-radius: 10px; padding: 28px; font-size: 14px; line-height: 1.8;
+    white-space: pre-wrap; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: #333; box-shadow: 0 1px 3px rgba(0,0,0,0.06); min-height: 100%;
+  }
+  .right-footer { padding: 16px 24px; background: #fff; border-top: 1px solid #eee; display: flex; gap: 10px; }
+  .btn {
+    flex: 1; padding: 12px; border: none; border-radius: 8px;
+    font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.15s;
+  }
+  .btn-primary { background: #FE2C55; color: #fff; }
+  .btn-primary:hover { background: #e0264a; }
+  .btn-secondary { background: #f0f0f0; color: #333; }
+  .btn-secondary:hover { background: #e0e0e0; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: #1a1a1a; color: #fff; padding: 10px 24px; border-radius: 100px;
+    font-size: 13px; font-weight: 600; z-index: 999;
+    opacity: 0; transition: opacity 0.3s; pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===== LEFT ===== -->
+  <div class="left">
+    <div class="left-content">
+    <h1>Longer · KOL 开发信生成器</h1>
+
+    <div class="section">
+      <div class="section-title">1. 选择模版 <span class="hint">（层级 × 品类 = 开场话术自动匹配）</span></div>
+      <div class="row">
+        <div>
+          <label>KOL 层级</label>
+          <select id="templateTier" onchange="applyTemplate()">
+            <option value="custom">—</option>
+            <option value="top-tier">头部 (100K+)</option>
+            <option value="mid-tier">腰部 (10K-100K)</option>
+            <option value="micro">尾部 (1K-10K)</option>
+          </select>
+        </div>
+        <div>
+          <label>内容品类</label>
+          <select id="templateNiche" onchange="applyTemplate()">
+            <option value="custom">—</option>
+            <option value="laser-uv">Laser / UV 垂类</option>
+            <option value="diy-maker">Maker / Workshop</option>
+            <option value="general-tech">Tech / Gadget</option>
+          </select>
+        </div>
+      </div>
+      <div class="tip" id="templateTip" style="display:none;"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">2. 个人信息</div>
+      <div><label>称呼 <span class="hint">（邮件开头叫TA什么）</span></label><input type="text" id="creatorName" placeholder="频道名或名字" oninput="updatePreview()"></div>
+      <div><label>你的名字</label><input type="text" id="senderName" value="" placeholder="Your Name" oninput="updatePreview()"></div>
+      <label>TA 最近的视频标题</label>
+      <input type="text" id="videoTitle" placeholder="直接复制视频标题" oninput="updatePreview()">
+      <label>夸TA的亮点 <span class="hint">（1-2句话，证明你看了TA的内容）</span></label>
+      <textarea id="videoHook" rows="5" placeholder="例如：Your teardown showed details most reviews skip." oninput="updatePreview()"></textarea>
+    </div>
+
+    <div class="section">
+      <div class="section-title">3. 第三段：合作说明</div>
+      <div class="row">
+        <div><label>产品型号</label><input type="text" id="productModel" value="Longer ePrint" oninput="updatePreview()"></div>
+        <div>
+          <label>产品阶段</label>
+          <select id="productStage" onchange="updatePreview()">
+            <option value="new">未上市</option>
+            <option value="existing">已上市</option>
+          </select>
+        </div>
+      </div>
+      <label>产品卖点 <span class="hint">（必填：一句话讲清它能帮用户做什么）</span></label>
+      <input type="text" id="productHook" value="" placeholder="必填：一句话讲清它能帮用户做什么" oninput="this.dataset.edited='1';updatePreview()">
+      <label>合作方式</label>
+      <select id="ctaAsk" onchange="handleCtaChange()">
+        <option value="free-sample">免费寄样 — 真实测试 / 自由创作</option>
+        <option value="paid">付费合作 — 按TA的流程和报价</option>
+        <option value="co-create">品牌共创 — 产品反馈 / 上市共创 / 长期合作</option>
+        <option value="custom">自定义</option>
+      </select>
+      <input type="text" id="ctaAskCustom" value="" placeholder="描述你需要的合作形式" oninput="updatePreview()" style="display:none;margin-top:6px;">
+      <label>附加信息 <span class="hint">（佣金、转发、内测等，可选）</span></label>
+      <textarea id="extraInfo" rows="5" placeholder="例如：- Your video will be amplified on Longer's official channels&#10;- Happy to discuss compensation" oninput="updatePreview()"></textarea>
+    </div>
+
+    </div>
+    <div class="left-footer">
+      <button class="btn btn-secondary" onclick="doClear()" style="width:100%;">清空</button>
+    </div>
+  </div>
+
+  <!-- ===== RIGHT ===== -->
+  <div class="right">
+    <div class="right-header">
+      <span>📧 实时预览</span>
+      <span style="font-size:11px;color:#aaa;">纯文本，Ctrl+V 粘贴到邮箱</span>
+    </div>
+    <div class="right-body">
+      <pre class="preview-box" id="preview">填写左侧信息后此处实时预览...</pre>
+    </div>
+    <div class="right-footer">
+      <button class="btn btn-primary" onclick="doCopy()">一键复制</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== 3×3 TEMPLATE MATRIX ====================
+// key = "tier|niche"
+
+// ── FDM 3D Printer ──
+// ── Laser / UV / Desktop Creative Tools ──
+const T_LASER = {
+  'top-tier|laser-uv': {
+    hook: "I watched your {{video}}, and the way you explained {{technical point}} really stood out. Most reviews talk about specs, but you actually showed what matters in real production: materials, finish, workflow, and whether the result is worth selling.",
+    offer: "We're working on the next {{Model}}, built for {{laser engraving / UV printing / custom product making}}. Before launch, we'd love to get input from a few creators who really understand this space. Would it make sense to send over a short brief and get your early thoughts?",
+    tip: '头部×垂类：不要只说送测，强调"早期参与"和"专业反馈"。'
+  },
+  'top-tier|diy-maker': {
+    hook: "I came across your {{project}}, and the way you handled {{specific detail}} felt very practical — not just a nice build, but a real workflow people could learn from.",
+    offer: "We're developing the next {{Model}} from Longer, and I think your perspective would be valuable because you use tools to make real things, not just review them on a desk. I'd love to hear what you'd expect from a desktop creative tool in your own workflow.",
+    tip: '头部×Maker：不要谈参数，谈项目、工作流和真实创作。'
+  },
+  'top-tier|general-tech': {
+    hook: "Your {{video}} on {{topic}} made me think about how the best tech content is not just about specs — it explains why a product category is changing.",
+    offer: "Desktop creative tools feel interesting right now. Laser and UV machines are moving from niche workshop equipment into tools for creators, small businesses, and everyday customization. We're preparing the launch of {{Model}}, and I'd love to explore whether there's a thoughtful story here for your audience.",
+    tip: '头部×泛科技：给"新品类故事"，不是让TA机械评测。'
+  },
+  'mid-tier|laser-uv': {
+    hook: "I watched your {{specific video}}, and your breakdown of {{technical point}} was really clear. You paid attention to the parts that actually matter: setup, material results, consistency, and final output.",
+    offer: "I'd love to send you a {{Model}} to test with no script and no fixed talking points. If you like it, great. If something feels off, I'd honestly rather hear that too — especially around {{material / workflow / finish / speed / ease of use}}. Would you be open to taking a look?",
+    tip: '腰部×垂类：最吃"真实测试"和"无脚本压力"。'
+  },
+  'mid-tier|diy-maker': {
+    hook: "I watched your {{project}} build, and the way you approached {{specific detail}} really caught my attention. Your content feels grounded in real making, not just product testing.",
+    offer: "I'd be happy to send over a {{Model}} for you to use however it fits your workflow — custom gifts, signage, packaging, small-batch products, or something completely different. No script, no required angle. I'm mainly curious what you'd make with it.",
+    tip: '腰部×Maker：让机器成为TA项目的工具，而不是让TA围着机器拍内容。'
+  },
+  'mid-tier|general-tech': {
+    hook: "I know your channel usually covers {{tech category}}, but I thought this might be interesting: desktop creative tools are becoming much more accessible, especially for people who want to make custom products from home or in a small studio.",
+    offer: "I'd love to send you a {{Model}} from Longer to check out like any other new gadget. I'm especially curious whether you think this kind of tool has mainstream appeal beyond the maker crowd.",
+    tip: '腰部×泛科技：轻科普+探索新品类，比"请你评测"更自然。'
+  },
+  'micro|laser-uv': {
+    hook: "I found your {{specific video}}, and your understanding of {{technical point}} stood out. Your channel may still be growing, but the content feels hands-on and genuinely useful.",
+    offer: "We're opening a Creator Club for up-and-coming creators in laser, UV, and custom product making. You'd get access to a free {{Model}}, support from our team, and a chance to be featured on Longer's official channels. No follower minimum — we care more about real interest and good content.",
+    tip: '尾部×垂类：肯定专业度，明确"粉丝数不是门槛"。'
+  },
+  'micro|diy-maker': {
+    hook: "I came across your {{project}}, and the creativity really stood out. It feels like the kind of work more people should see.",
+    offer: "We're opening a Creator Club for makers and DIY creators. We'd love to send you a free {{Model}}, feature your work on our channels, and give you early access to future hardware. We're betting on creativity, not subscriber count.",
+    tip: '尾部×Maker：给展示舞台，官号放大比单纯送机器更有吸引力。'
+  },
+  'micro|general-tech': {
+    hook: "Your {{video}} on {{topic}} caught my eye. It was a sharp take, and you clearly have a good instinct for explaining what makes a product interesting.",
+    offer: "We run a Creator Program for rising tech reviewers, and I thought this could be a good fit. You'd get a free {{Model}}, early access to new launches, and a chance to explore a category that's becoming more relevant to creators and small businesses. There's no follower minimum. We care more about your perspective.",
+    tip: '尾部×泛科技：给"探索新趋势"的身份感。'
+  }
+};
+
+// ── Active template set ──
+let T = T_LASER;
+
+function getTemplateKey() {
+  const tier = document.getElementById('templateTier').value;
+  const niche = document.getElementById('templateNiche').value;
+  if (tier === 'custom' || niche === 'custom') return null;
+  return tier + '|' + niche;
+}
+
+function applyTemplate() {
+  const key = getTemplateKey();
+  const tipEl = document.getElementById('templateTip');
+  if (!key) { tipEl.style.display = 'none'; updatePreview(); return; }
+  const t = T[key];
+  if (!t) return;
+  document.getElementById('videoHook').value = t.hook;
+  tipEl.textContent = '' + t.tip;
+  tipEl.style.display = 'block';
+  updatePreview();
+}
+
+function getText() {
+  const name = document.getElementById('creatorName').value || '{{Name}}';
+  const videoTitle = document.getElementById('videoTitle').value || '{{video title}}';
+  const hook = document.getElementById('videoHook').value || '{{specific compliment}}';
+  const sender = document.getElementById('senderName').value || '{{Your Name}}';
+  const model = document.getElementById('productModel').value || '{{Model}}';
+  const productHook = document.getElementById('productHook').value || '{{product hook}}';
+  const ctaType = document.getElementById('ctaAsk').value;
+  const ctaCustom = document.getElementById('ctaAskCustom').value;
+  const extra = document.getElementById('extraInfo').value;
+  const isExisting = document.getElementById('productStage').value === 'existing';
+
+  // CTA text by type (Laser/UV style, more professional)
+  const ctaTexts = {
+    'free-sample': `I'd be happy to send one over for you to test — no script, no fixed talking points. If it feels like a fit, we'd love to see your honest take. If not, your feedback would still be very valuable to us.`,
+    'paid': `We'd also be open to a paid collaboration if the product feels relevant to your audience. Happy to work around your usual process and rates.`,
+    'co-create': `We'd love to explore a deeper partnership — not just a review, but early input on the product, launch angle, and creator-facing use cases. Happy to discuss budget and creative direction.`,
+    'custom': ctaCustom || "Let me know if you're interested and we can figure out the details.",
+  };
+  const ctaLine = ctaTexts[ctaType] || ctaTexts['free-sample'];
+
+  // Product info line: model + stage + hook
+  const productLine = isExisting
+    ? `The ${model} is available now — ${productHook}.`
+    : `The ${model} is launching soon — ${productHook}.`;
+
+  // Closing CTA varies by tier
+  const tier = document.getElementById('templateTier').value;
+  const closingCTA = tier === 'top-tier'
+    ? 'Would it make sense to send over a short brief?'
+    : 'Would you be open to taking a look?';
+
+  return `Hi ${name},
+
+I came across your recent video "${videoTitle}" — ${hook}
+
+I'm ${sender} from Longer. We build desktop creative tools for makers, creators, and small businesses — including laser engravers, UV printers, and 3D printers. Over 400,000 Longer machines have been shipped worldwide.
+
+${productLine} ${ctaLine}
+${extra ? extra + '\n' : ''}
+${closingCTA}
+
+Best,
+${sender}
+Creator Partnerships, Longer`;
+}
+
+function updatePreview() {
+  document.getElementById('preview').textContent = getText();
+}
+
+function doCopy() {
+  const text = getText();
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px;';
+  document.body.appendChild(ta); ta.select();
+  document.execCommand('copy'); document.body.removeChild(ta);
+  showToast('✅ 已复制！到邮箱 Cmd+V 粘贴即可发送');
+}
+
+function handleCtaChange() {
+  const isCustom = document.getElementById('ctaAsk').value === 'custom';
+  document.getElementById('ctaAskCustom').style.display = isCustom ? 'block' : 'none';
+  if (!isCustom) document.getElementById('ctaAskCustom').value = '';
+  updatePreview();
+}
+
+function doClear() {
+  document.getElementById('templateTier').value = 'custom';
+  document.getElementById('templateNiche').value = 'custom';
+  ['creatorName','videoTitle','videoHook','extraInfo','ctaAskCustom'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('ctaAsk').value = 'free-sample';
+  document.getElementById('ctaAskCustom').style.display = 'none';
+  document.getElementById('senderName').value = '';
+  document.getElementById('productModel').value = 'Longer ePrint';
+  document.getElementById('productHook').value = '';
+  document.getElementById('templateTip').style.display = 'none';
+  updatePreview(); showToast('已清空');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+updatePreview();
+</script>
+</body>
+</html>
