@@ -96,10 +96,9 @@
 
     <div class="section">
       <div class="section-title">2. 个人信息</div>
-      <div><label>称呼 <span class="hint">（邮件开头叫TA什么）</span></label><input type="text" id="creatorName" placeholder="频道名或名字" oninput="updatePreview()"></div>
-      <div><label>你的名字</label><input type="text" id="senderName" value="" placeholder="Your Name" oninput="updatePreview()"></div>
-      <label>TA 最近的视频标题</label>
-      <input type="text" id="videoTitle" placeholder="直接复制视频标题" oninput="updatePreview()">
+      <div style="margin-bottom:10px;"><label>称呼 <span class="hint">（邮件开头叫TA什么）</span></label><input type="text" id="creatorName" placeholder="频道名或名字" autocomplete="off" oninput="updatePreview()"></div>
+      <div style="margin-bottom:10px;"><label>你的名字</label><input type="text" id="senderName" value="" placeholder="Your Name" autocomplete="off" oninput="updatePreview()"></div>
+      <div style="margin-bottom:10px;"><label>TA 最近的视频标题</label><input type="text" id="videoTitle" placeholder="直接复制视频标题" autocomplete="off" oninput="updatePreview()"></div>
       <label>夸TA的亮点 <span class="hint">（1-2句话，证明你看了TA的内容）</span></label>
       <textarea id="videoHook" rows="5" placeholder="例如：Your teardown showed details most reviews skip." oninput="updatePreview()"></textarea>
     </div>
